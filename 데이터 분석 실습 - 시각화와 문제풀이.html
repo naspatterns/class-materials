@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>데이터 분석 실습 - 시각화와 문제풀이</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap');
+
+  :root {
+    --bg: #fafafa;
+    --card: #ffffff;
+    --accent: #2563eb;
+    --accent-light: #dbeafe;
+    --text: #1e293b;
+    --text-sub: #64748b;
+    --border: #e2e8f0;
+    --green: #10b981;
+    --orange: #f59e0b;
+    --purple: #8b5cf6;
+    --pink: #ec4899;
+    --red: #ef4444;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans KR', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    padding: 0;
+  }
+
+  .hero {
+    background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 50%, #3b82f6 100%);
+    color: white;
+    padding: 60px 40px;
+    text-align: center;
+  }
+  .hero h1 { font-size: 2.2rem; font-weight: 700; margin-bottom: 12px; }
+  .hero p { font-size: 1.1rem; opacity: 0.9; }
+
+  .meta-bar {
+    display: flex; flex-wrap: wrap; gap: 16px;
+    justify-content: center;
+    padding: 20px 40px;
+    background: white;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9rem; color: var(--text-sub);
+  }
+  .meta-bar span { display: flex; align-items: center; gap: 6px; }
+  .meta-bar .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  .container { max-width: 900px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  .section-label {
+    display: inline-block;
+    background: var(--accent);
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+
+  h2 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+  h2 .num { color: var(--accent); }
+
+  .section-intro {
+    color: var(--text-sub);
+    font-size: 1rem;
+    margin-bottom: 32px;
+    line-height: 1.8;
+  }
+
+  .viz-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    margin-bottom: 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .viz-card h3 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .viz-card h3 .icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+  .viz-card .when {
+    font-size: 0.9rem;
+    color: var(--accent);
+    font-weight: 500;
+    margin-bottom: 12px;
+  }
+  .viz-card .desc {
+    color: var(--text-sub);
+    font-size: 0.95rem;
+    margin-bottom: 20px;
+  }
+  .chart-wrap {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .chart-wrap canvas { max-height: 280px; }
+
+  .use-case {
+    background: var(--accent-light);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 0.9rem;
+    color: #1e40af;
+  }
+  .use-case strong { font-weight: 600; }
+
+  /* Guide table */
+  .guide-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    margin-bottom: 16px;
+  }
+  .guide-table th {
+    background: var(--accent);
+    color: white;
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 500;
+  }
+  .guide-table th:first-child { border-radius: 10px 0 0 0; }
+  .guide-table th:last-child { border-radius: 0 10px 0 0; }
+  .guide-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .guide-table tr:last-child td:first-child { border-radius: 0 0 0 10px; }
+  .guide-table tr:last-child td:last-child { border-radius: 0 0 10px 0; }
+  .guide-table tr:hover td { background: #f8fafc; }
+
+  .tip-box {
+    background: #fef3c7;
+    border-left: 4px solid var(--orange);
+    border-radius: 0 10px 10px 0;
+    padding: 16px 20px;
+    font-size: 0.9rem;
+    color: #92400e;
+    margin: 24px 0;
+  }
+  .tip-box strong { color: #78350f; }
+
+  /* Problems */
+  .level-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 40px 0 20px;
+  }
+  .level-badge {
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: white;
+  }
+  .level-badge.l1 { background: var(--green); }
+  .level-badge.l2 { background: var(--orange); }
+  .level-badge.l3 { background: var(--red); }
+  .level-header h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  .problem {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 14px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .problem-num {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+    color: white;
+  }
+  .problem-num.l1 { background: var(--green); }
+  .problem-num.l2 { background: var(--orange); }
+  .problem-num.l3 { background: var(--red); }
+  .problem-text { font-size: 0.95rem; line-height: 1.7; padding-top: 6px; }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 48px 0;
+  }
+
+  .submit-card {
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+    border: 1px solid #bae6fd;
+    border-radius: 16px;
+    padding: 32px;
+  }
+  .submit-card h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: #0c4a6e;
+  }
+  .submit-card ol {
+    padding-left: 20px;
+    color: #0369a1;
+    font-size: 0.95rem;
+  }
+  .submit-card ol li { margin-bottom: 8px; }
+
+  /* Word cloud simulation */
+  .wordcloud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 14px;
+    padding: 30px 20px;
+    min-height: 200px;
+  }
+  .wordcloud span {
+    display: inline-block;
+    font-weight: 500;
+    transition: transform 0.2s;
+    cursor: default;
+  }
+  .wordcloud span:hover { transform: scale(1.1); }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>데이터 분석 실습</h1>
+  <p>시각화의 기본을 배우고, 직접 프롬프트를 작성하여 데이터를 분석한다</p>
+</div>
+
+<div class="meta-bar">
+  <span><span class="dot" style="background:var(--accent)"></span> 1시간 (60분)</span>
+  <span><span class="dot" style="background:var(--green)"></span> 강의 15분 + 실습 45분</span>
+  <span><span class="dot" style="background:var(--purple)"></span> Antigravity</span>
+  <span><span class="dot" style="background:var(--orange)"></span> KCI 논문 메타데이터</span>
+</div>
+
+<div class="container">
+
+  <!-- ========== PART 1: Visualization Guide ========== -->
+  <div class="section-label">전반부 · 15분</div>
+  <h2><span class="num">01</span> 데이터 시각화의 기본</h2>
+  <p class="section-intro">
+    데이터를 분석한다는 것은 결국 <strong>숫자 더미 속에서 패턴을 발견하는 것</strong>입니다.
+    그리고 그 패턴을 가장 빠르게 드러내는 방법이 시각화입니다.
+    여기서는 가장 기본적인 시각화 5가지를 배웁니다.
+  </p>
+
+  <!-- Bar Chart -->
+  <div class="viz-card">
+    <h3>
+      <span class="icon" style="background:#dbeafe; color:#2563eb;">📊</span>
+      막대그래프 (Bar Chart)
+    </h3>
+    <div class="when">언제 쓰는가: 항목별 수량을 비교할 때</div>
+    <div class="desc">
+      각 학술지를 막대 하나로 표현하고, 막대의 높이로 논문 수를 나타냅니다.
+      <strong>막대가 높을수록 논문이 많다</strong>는 뜻입니다.
+    </div>
+    <div class="chart-wrap">
+      <canvas id="barChart"></canvas>
+    </div>
+    <div class="use-case">
+      <strong>우리 데이터에서 활용:</strong> 저자별 논문 수, 학술지별 논문 수, 주제분야별 논문 수 등
+    </div>
+  </div>
+
+  <!-- Line Chart -->
+  <div class="viz-card">
+    <h3>
+      <span class="icon" style="background:#d1fae5; color:#059669;">📈</span>
+      라인 그래프 (Line Chart)
+    </h3>
+    <div class="when">언제 쓰는가: 시간에 따른 변화(추이)를 볼 때</div>
+    <div class="desc">
+      X축에 연도, Y축에 논문 수를 놓고 점을 이어 선을 그립니다.
+      <strong>선이 올라가면 증가 추세, 내려가면 감소 추세.</strong>
+      급격한 꺾임이 있다면 그 시점에 무슨 일이 있었는지 생각해볼 단서가 됩니다.
+    </div>
+    <div class="chart-wrap">
+      <canvas id="lineChart"></canvas>
+    </div>
+    <div class="use-case">
+      <strong>우리 데이터에서 활용:</strong> 연도별 논문 수 추이, 특정 키워드의 연도별 등장 빈도 변화 등
+    </div>
+  </div>
+
+  <!-- Pie Chart -->
+  <div class="viz-card">
+    <h3>
+      <span class="icon" style="background:#fce7f3; color:#db2777;">🥧</span>
+      파이 차트 (Pie Chart)
+    </h3>
+    <div class="when">언제 쓰는가: 전체에서 각 항목이 차지하는 비율을 볼 때</div>
+    <div class="desc">
+      전체를 원으로 놓고 각 주제분야가 차지하는 비중을 부채꼴로 표현합니다.
+      <strong>조각이 클수록 비중이 높다</strong>는 뜻입니다. 항목이 7개 이상이면 상위 몇 개만 보여주고 나머지는 "기타"로 묶는 것이 좋습니다.
+    </div>
+    <div class="chart-wrap" style="max-width: 400px; margin: 0 auto 16px;">
+      <canvas id="pieChart"></canvas>
+    </div>
+    <div class="use-case">
+      <strong>우리 데이터에서 활용:</strong> 주제분야별 비율, 소속기관별 비율 등
+    </div>
+  </div>
+
+  <!-- Stacked Bar Chart -->
+  <div class="viz-card">
+    <h3>
+      <span class="icon" style="background:#ede9fe; color:#7c3aed;">📉</span>
+      누적 막대그래프 (Stacked Bar Chart)
+    </h3>
+    <div class="when">언제 쓰는가: 시간에 따른 변화를 보면서, 동시에 구성 비율의 변화도 보고 싶을 때</div>
+    <div class="desc">
+      연도별 막대 안에서 주제분야별 비율이 어떻게 달라지는지 함께 봅니다.
+      <strong>"전체는 늘었지만 특정 분야의 비중은 줄었다"</strong> 같은 발견이 가능합니다.
+    </div>
+    <div class="chart-wrap">
+      <canvas id="stackedChart"></canvas>
+    </div>
+    <div class="use-case">
+      <strong>우리 데이터에서 활용:</strong> 연도별 + 주제분야, 연도별 + 학술지별 구성 변화 등
+    </div>
+  </div>
+
+  <!-- Word Cloud -->
+  <div class="viz-card">
+    <h3>
+      <span class="icon" style="background:#fef3c7; color:#d97706;">☁️</span>
+      워드클라우드 (Word Cloud)
+    </h3>
+    <div class="when">언제 쓰는가: 텍스트 데이터에서 자주 등장하는 단어를 한눈에 파악하고 싶을 때</div>
+    <div class="desc">
+      자주 등장하는 키워드일수록 크게, 덜 등장하는 키워드일수록 작게 표현합니다.
+      <strong>글자가 클수록 자주 등장한다</strong>는 뜻입니다.
+    </div>
+    <div class="chart-wrap">
+      <div class="wordcloud">
+        <span style="font-size:2.8rem; color:#1e40af;">요가</span>
+        <span style="font-size:2.3rem; color:#7c3aed;">우빠니샤드</span>
+        <span style="font-size:2.5rem; color:#be185d;">불교</span>
+        <span style="font-size:1.5rem; color:#0891b2;">명상</span>
+        <span style="font-size:3.2rem; color:#dc2626;">인도철학</span>
+        <span style="font-size:1.8rem; color:#059669;">해탈</span>
+        <span style="font-size:2.0rem; color:#d97706;">베단타</span>
+        <span style="font-size:1.3rem; color:#6366f1;">윤회</span>
+        <span style="font-size:1.6rem; color:#0d9488;">아트만</span>
+        <span style="font-size:1.4rem; color:#9333ea;">의식</span>
+        <span style="font-size:2.1rem; color:#2563eb;">브라흐만</span>
+        <span style="font-size:1.2rem; color:#ea580c;">수행</span>
+        <span style="font-size:1.7rem; color:#4f46e5;">자아</span>
+        <span style="font-size:1.1rem; color:#0284c7;">해석학</span>
+        <span style="font-size:1.5rem; color:#c026d3;">윤리</span>
+        <span style="font-size:1.3rem; color:#16a34a;">제의</span>
+        <span style="font-size:1.9rem; color:#e11d48;">쌍캬</span>
+        <span style="font-size:1.0rem; color:#7c3aed;">니야야</span>
+        <span style="font-size:1.4rem; color:#0369a1;">유식</span>
+        <span style="font-size:1.1rem; color:#b91c1c;">중관</span>
+      </div>
+    </div>
+    <div class="use-case">
+      <strong>우리 데이터에서 활용:</strong> 저자키워드 빈도, 논문 제목에서 추출한 단어 빈도 등
+    </div>
+  </div>
+
+  <!-- Guide Table -->
+  <div class="viz-card" style="padding: 0; overflow: hidden;">
+    <div style="padding: 24px 32px 16px;">
+      <h3 style="margin-bottom: 4px;">시각화 선택 가이드</h3>
+      <p style="color: var(--text-sub); font-size: 0.9rem;">알고 싶은 것에 따라 적합한 시각화를 고르세요</p>
+    </div>
+    <table class="guide-table">
+      <thead>
+        <tr>
+          <th>알고 싶은 것</th>
+          <th>적합한 시각화</th>
+          <th>예시 질문</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>항목 간 크기 비교</td>
+          <td>📊 막대그래프</td>
+          <td>어떤 학술지에 논문이 가장 많은가?</td>
+        </tr>
+        <tr>
+          <td>시간에 따른 변화</td>
+          <td>📈 라인 그래프</td>
+          <td>논문 수가 늘어나고 있는가?</td>
+        </tr>
+        <tr>
+          <td>전체 대비 비율</td>
+          <td>🥧 파이 차트</td>
+          <td>각 주제분야가 차지하는 비중은?</td>
+        </tr>
+        <tr>
+          <td>시간 + 구성 변화</td>
+          <td>📉 누적 막대그래프</td>
+          <td>주제분야 비율이 해마다 어떻게 달라지는가?</td>
+        </tr>
+        <tr>
+          <td>텍스트 속 핵심어</td>
+          <td>☁️ 워드클라우드</td>
+          <td>어떤 키워드가 가장 많이 연구되는가?</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tip-box">
+    <strong>💡 팁:</strong> 같은 데이터라도 어떤 시각화를 선택하느냐에 따라 보이는 것이 달라집니다. 정답은 없으니, "내가 알고 싶은 것"에 맞는 시각화를 고르는 것이 핵심입니다.
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ========== PART 2: Problems ========== -->
+  <div class="section-label">후반부 · 45분</div>
+  <h2><span class="num">02</span> 데이터 분석 실습 문제</h2>
+  <p class="section-intro">
+    아래 문제들을 Antigravity에서 풀어봅니다.
+    <strong>프롬프트는 직접 작성하세요.</strong>
+    앞에서 배운 시각화 방법 중 어떤 것이 적합할지 생각한 뒤, AI에게 자신의 말로 지시합니다.
+  </p>
+
+  <!-- Level 1 -->
+  <div class="level-header">
+    <span class="level-badge l1">Level 1</span>
+    <h3>하나의 열로 답하기</h3>
+  </div>
+
+  <div class="problem">
+    <div class="problem-num l1">1</div>
+    <div class="problem-text">논문이 가장 많이 발표된 해는 언제인가? 연도별 추이를 시각화하라.</div>
+  </div>
+  <div class="problem">
+    <div class="problem-num l1">2</div>
+    <div class="problem-text">이 분야에서 가장 활발하게 논문을 발표한 연구자 상위 10명을 찾아 시각화하라.</div>
+  </div>
+  <div class="problem">
+    <div class="problem-num l1">3</div>
+    <div class="problem-text">논문이 가장 많이 실린 학술지 5개를 찾아 시각화하라.</div>
+  </div>
+  <div class="problem">
+    <div class="problem-num l1">4</div>
+    <div class="problem-text">이 데이터에 포함된 주제분야의 비율을 시각화하라.</div>
+  </div>
+
+  <!-- Level 2 -->
+  <div class="level-header">
+    <span class="level-badge l2">Level 2</span>
+    <h3>두 개 이상의 열을 조합하기</h3>
+  </div>
+
+  <div class="problem">
+    <div class="problem-num l2">5</div>
+    <div class="problem-text">상위 5개 학술지의 연도별 논문 수 변화를 비교할 수 있게 시각화하라.</div>
+  </div>
+  <div class="problem">
+    <div class="problem-num l2">6</div>
+    <div class="problem-text">저자키워드에서 가장 많이 등장하는 키워드 15개를 추출한 뒤, 그중 하나를 골라 해당 키워드가 포함된 논문의 연도별 추이를 시각화하라.</div>
+  </div>
+  <div class="problem">
+    <div class="problem-num l2">7</div>
+    <div class="problem-text">특정 연구자 1명을 골라서, 그 사람이 어떤 학술지에 주로 발표했는지 시각화하라.</div>
+  </div>
+
+  <!-- Level 3 -->
+  <div class="level-header">
+    <span class="level-badge l3">Level 3</span>
+    <h3>해석이 필요한 질문</h3>
+  </div>
+
+  <div class="problem">
+    <div class="problem-num l3">8</div>
+    <div class="problem-text">2020년 이후 새롭게 등장하거나 급증한 키워드를 찾아라. 그것이 무엇을 의미하는지 자신의 말로 해석하라.</div>
+  </div>
+  <div class="problem">
+    <div class="problem-num l3">9</div>
+    <div class="problem-text">특정 연구자 1명의 논문 제목과 키워드 변화를 분석하여, 이 연구자의 관심사가 어떻게 변해왔는지 정리하라.</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Submit -->
+  <div class="submit-card">
+    <h3>📋 제출 안내</h3>
+    <p style="margin-bottom: 12px; color: #0369a1; font-size: 0.95rem;">
+      실습 결과물 중 <strong>가장 잘 만든 시각화 2개</strong>를 캡처하여 제출합니다. 각 시각화에 대해 다음을 함께 적어주세요:
+    </p>
+    <ol>
+      <li>어떤 문제를 풀었는가</li>
+      <li>AI에게 어떤 프롬프트를 입력했는가</li>
+      <li>결과에서 발견한 점은 무엇인가</li>
+    </ol>
+  </div>
+
+</div>
+
+<script>
+// Color palette
+const blue = '#3b82f6';
+const green = '#10b981';
+const purple = '#8b5cf6';
+const pink = '#ec4899';
+const orange = '#f59e0b';
+const red = '#ef4444';
+const cyan = '#06b6d4';
+
+const chartFont = { family: "'Noto Sans KR', sans-serif" };
+Chart.defaults.font.family = "'Noto Sans KR', sans-serif";
+Chart.defaults.font.size = 13;
+
+// 1. Bar Chart — 학술지별 논문 수
+new Chart(document.getElementById('barChart'), {
+  type: 'bar',
+  data: {
+    labels: ['철학연구', '동아시아불교문화', '요가학연구', '禪文化硏究', '인도철학'],
+    datasets: [{
+      label: '논문 수',
+      data: [42, 38, 31, 25, 22],
+      backgroundColor: [blue, green, purple, pink, orange],
+      borderRadius: 8,
+      barPercentage: 0.6,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      title: { display: true, text: '학술지별 논문 수 (예시)', font: { size: 15, weight: '600' }, padding: { bottom: 16 } },
+      legend: { display: false },
+    },
+    scales: {
+      y: { beginAtZero: true, grid: { color: '#f1f5f9' }, title: { display: true, text: '논문 수' } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// 2. Line Chart — 연도별 논문 수
+new Chart(document.getElementById('lineChart'), {
+  type: 'line',
+  data: {
+    labels: ['2010','2011','2012','2013','2014','2015','2016','2017','2018','2019','2020','2021','2022','2023','2024'],
+    datasets: [{
+      label: '논문 수',
+      data: [8, 12, 15, 18, 22, 28, 32, 35, 42, 48, 55, 50, 62, 70, 75],
+      borderColor: blue,
+      backgroundColor: 'rgba(59,130,246,0.08)',
+      fill: true,
+      tension: 0.35,
+      pointBackgroundColor: blue,
+      pointRadius: 4,
+      pointHoverRadius: 7,
+      borderWidth: 2.5,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      title: { display: true, text: '연도별 논문 발행 추이 (예시)', font: { size: 15, weight: '600' }, padding: { bottom: 16 } },
+      legend: { display: false },
+    },
+    scales: {
+      y: { beginAtZero: true, grid: { color: '#f1f5f9' }, title: { display: true, text: '논문 수' } },
+      x: { grid: { display: false }, title: { display: true, text: '연도' } }
+    }
+  }
+});
+
+// 3. Pie Chart — 주제분야별
+new Chart(document.getElementById('pieChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['인도철학', '불교학', '요가학', '비교철학', '기타'],
+    datasets: [{
+      data: [35, 28, 18, 10, 9],
+      backgroundColor: [blue, green, purple, pink, '#cbd5e1'],
+      borderWidth: 2,
+      borderColor: '#fff',
+      hoverOffset: 8,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      title: { display: true, text: '주제분야별 논문 비율 (예시)', font: { size: 15, weight: '600' }, padding: { bottom: 8 } },
+      legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true, pointStyle: 'circle' } },
+    },
+  }
+});
+
+// 4. Stacked Bar Chart — 연도별 주제분야 구성
+new Chart(document.getElementById('stackedChart'), {
+  type: 'bar',
+  data: {
+    labels: ['2018', '2019', '2020', '2021', '2022', '2023', '2024'],
+    datasets: [
+      { label: '인도철학', data: [12, 15, 18, 16, 20, 22, 25], backgroundColor: blue, borderRadius: { topLeft: 0, topRight: 0 } },
+      { label: '불교학', data: [10, 12, 14, 13, 16, 18, 20], backgroundColor: green },
+      { label: '요가학', data: [5, 6, 8, 8, 10, 12, 14], backgroundColor: purple },
+      { label: '기타', data: [3, 4, 5, 3, 6, 8, 6], backgroundColor: '#cbd5e1', borderRadius: { topLeft: 4, topRight: 4 } },
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      title: { display: true, text: '연도별 주제분야 구성 변화 (예시)', font: { size: 15, weight: '600' }, padding: { bottom: 16 } },
+      legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true, pointStyle: 'circle' } },
+    },
+    scales: {
+      x: { stacked: true, grid: { display: false } },
+      y: { stacked: true, beginAtZero: true, grid: { color: '#f1f5f9' }, title: { display: true, text: '논문 수' } }
+    }
+  }
+});
+</script>
+</body>
+</html>
